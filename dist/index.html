@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blue in Bloom</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100dvh;
+      display: grid;
+      place-items: end center;
+      overflow: hidden;
+      background: radial-gradient(ellipse at center, #101827, #080a10 72%);
+    }
+    canvas {
+      position: relative;
+      display: block;
+      width: min(100vw, 126.5dvh);
+      height: auto;
+    }
+    .shimmer { position: fixed; inset: 0; pointer-events: none; }
+    .shimmer span {
+      position: absolute;
+      width: var(--size);
+      height: var(--size);
+      border-radius: 50%;
+      background: #acd7ff;
+      box-shadow: 0 0 7px #75acff;
+      opacity: .18;
+      animation: drift var(--duration) var(--delay) ease-in-out infinite;
+    }
+    @keyframes drift {
+      0% { opacity: 0; transform: translate(0, 28px); }
+      38% { opacity: .37; }
+      67% { opacity: .12; }
+      100% { opacity: 0; transform: translate(var(--sway), -95px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .shimmer span { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shimmer" aria-hidden="true"></div>
+  <canvas width="888" height="702" role="img" aria-label="A seed sprouts into a rotating bouquet of colorful daisies and tulips"></canvas>
+  <script src="frames.js"></script>
+  <script>
+    const shimmer = document.querySelector(".shimmer");
+    for (let index = 0; index < 54; index++) {
+      const particle = document.createElement("span");
+      particle.style.left = (index * 37.31 % 100) + "%";
+      particle.style.top = (index * 61.17 % 110) + "%";
+      particle.style.setProperty("--size", (1 + index % 3 * 0.65) + "px");
+      particle.style.setProperty("--sway", (index % 2 ? 18 : -18) + "px");
+      particle.style.setProperty("--duration", (8 + index % 7) + "s");
+      particle.style.setProperty("--delay", -(index * 1.7 % 13) + "s");
+      shimmer.append(particle);
+    }
+
+    const canvas = document.querySelector("canvas");
+    const context = canvas.getContext("2d");
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const { growth, rotation, ramps } = bouquetAnimation;
+    const growthFrameTime = 120;
+    const rotationFrameTime = 95;
+    const growthDuration = growth.length * growthFrameTime;
+    const palette = {
+      ".": "#23365a", ":": "#304a78", "-": "#405f97", "=": "#527bba",
+      "+": "#6798da", "*": "#80b5fd", "#": "#9fcbff", "%": "#bfdeff", "@": "#e3f0ff"
+    };
+    const displayGlyph = {};
+    const hues = { pink: 330, lavender: 265, peach: 25, green: 126 };
+    for (const [color, hue] of Object.entries(hues)) {
+      Array.from(ramps[color]).forEach((symbol, shade) => {
+        palette[symbol] = "hsl(" + hue + " 82% " + (22 + shade * 8.5) + "%)";
+        displayGlyph[symbol] = ramps.blue[shade];
+      });
+    }
+
+    let animation;
+    let lastTime;
+    let elapsed = motion.matches ? growthDuration : 0;
+    let displayed;
+    context.font = '10px "Cascadia Mono", Consolas, monospace';
+
+    function draw(frame) {
+      if (frame === displayed) return;
+      displayed = frame;
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      frame.forEach((line, row) => {
+        for (let col = 0; col < line.length; col++) {
+          const glyph = line[col];
+          if (glyph === " ") continue;
+          context.fillStyle = palette[glyph];
+          context.fillText(displayGlyph[glyph] || glyph, col * 6, row * 9 + 8);
+        }
+      });
+    }
+
+    function animate(time) {
+      elapsed += lastTime === undefined ? 0 : time - lastTime;
+      lastTime = time;
+      if (elapsed < growthDuration) {
+        draw(growth[Math.floor(elapsed / growthFrameTime)]);
+      } else {
+        draw(rotation[Math.floor((elapsed - growthDuration) / rotationFrameTime) % rotation.length]);
+      }
+      animation = requestAnimationFrame(animate);
+    }
+
+    function startAnimation() {
+      if (animation === undefined && !motion.matches) {
+        animation = requestAnimationFrame(animate);
+      }
+    }
+
+    draw(motion.matches ? rotation[0] : growth[0]);
+    startAnimation();
+
+    motion.addEventListener("change", () => {
+      if (motion.matches) {
+        cancelAnimationFrame(animation);
+        animation = undefined;
+        lastTime = undefined;
+        elapsed = growthDuration;
+        draw(rotation[0]);
+      } else {
+        startAnimation();
+      }
+    });
+  </script>
+</body>
+</html>
