@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 COLUMNS = 148
-ROWS = 78
+ROWS = 112
 FRAME_COUNT = 96
 GROWTH_COUNT = 72
 GLYPHS = ".:-=+*#%@"
@@ -95,34 +95,37 @@ def foliage(x, y, z, scale):
 
 BLOOMS = [
     # Bloom, outward bearing, radius, height, size, opening time, color.
-    (daisy, -pi / 4, 1.42, 2.16, 0.83, 0.39, "blue"),
-    (tulip, 0, 1.61, 0.88, 0.72, 0.53, "lavender"),
-    (daisy, pi / 4, 1.22, 1.68, 0.78, 0.59, "pink"),
-    (tulip, pi / 2, 1.54, 1.67, 0.79, 0.62, "blue"),
-    (daisy, 3 * pi / 4, 1.12, 2.22, 0.82, 0.65, "blue"),
-    (tulip, pi, 1.59, 1.04, 0.77, 0.54, "pink"),
-    (daisy, 5 * pi / 4, 1.53, 1.38, 0.78, 0.64, "lavender"),
-    (tulip, 3 * pi / 2, 1.23, 1.84, 0.74, 0.69, "blue"),
-    (daisy, -pi / 8, 0.26, 2.43, 0.59, 0.60, "blue"),
-    (daisy, pi / 8, 0.93, 0.48, 0.43, 0.67, "peach"),
-    (tulip, 5 * pi / 8, 0.88, 0.22, 0.42, 0.70, "pink"),
-    (daisy, 9 * pi / 8, 0.98, 0.55, 0.45, 0.72, "blue"),
-    (tulip, 13 * pi / 8, 0.93, 0.34, 0.43, 0.74, "lavender"),
-    (daisy, 3 * pi / 8, 1.72, 1.02, 0.54, 0.68, "peach"),
-    (tulip, 7 * pi / 8, 1.76, 0.45, 0.53, 0.71, "blue"),
-    (daisy, 15 * pi / 8, 1.77, 1.48, 0.55, 0.73, "pink"),
-    (daisy, -pi / 8, 1.26, -0.48, 0.33, 0.75, "lavender"),
-    (tulip, 3 * pi / 8, 1.12, -0.76, 0.32, 0.74, "peach"),
-    (daisy, 7 * pi / 8, 1.30, -0.58, 0.34, 0.72, "pink"),
-    (tulip, 11 * pi / 8, 1.18, -0.69, 0.33, 0.73, "blue"),
-]
-
-FILLERS = [
-    (-1.27, 1.59, 0.18), (-1.06, 1.90, -0.76), (-0.48, 2.45, 0.45),
-    (0.43, 2.32, 0.57), (1.19, 1.82, -0.09), (1.22, 1.10, 0.34),
-    (-0.51, 1.23, 0.68),
-    (-1.54, 1.20, 0.48), (-0.21, 2.74, 0.12), (0.91, 2.51, -0.45),
-    (1.46, 1.42, -0.35),
+    (daisy, -pi / 4, 1.31, 2.97, 0.83, 0.39, "blue"),
+    (tulip, 0, 1.52, 1.88, 0.72, 0.53, "lavender"),
+    (daisy, pi / 4, 1.35, 2.45, 0.78, 0.59, "pink"),
+    (tulip, pi / 2, 1.53, 2.18, 0.79, 0.62, "blue"),
+    (daisy, 3 * pi / 4, 1.32, 2.81, 0.82, 0.65, "peach"),
+    (tulip, pi, 1.53, 1.70, 0.77, 0.54, "pink"),
+    (daisy, 5 * pi / 4, 1.38, 2.55, 0.78, 0.64, "lavender"),
+    (tulip, 3 * pi / 2, 1.51, 2.05, 0.74, 0.69, "blue"),
+    (daisy, -pi / 8, 0.26, 3.80, 1.01, 0.60, "blue"),
+    (tulip, 7 * pi / 8, 0.42, 3.80, 0.60, 0.64, "blue"),
+    (tulip, pi / 8, 1.16, 2.68, 0.48, 0.63, "peach"),
+    (daisy, 5 * pi / 8, 1.24, 1.43, 0.52, 0.68, "lavender"),
+    (tulip, 9 * pi / 8, 1.13, 2.92, 0.49, 0.66, "pink"),
+    (daisy, 13 * pi / 8, 1.21, 1.66, 0.51, 0.71, "peach"),
+    (daisy, pi / 8, 1.32, 0.78, 0.22, 0.66, "peach"),
+    (daisy, 5 * pi / 8, 1.45, 1.13, 0.24, 0.68, "lavender"),
+    (daisy, 9 * pi / 8, 1.38, 0.96, 0.23, 0.70, "blue"),
+    (daisy, 13 * pi / 8, 1.48, 1.46, 0.21, 0.72, "pink"),
+    (daisy, 7 * pi / 8, 0.72, 2.52, 0.22, 0.74, "lavender"),
+    (daisy, 0, 1.18, -0.32, 0.24, 0.70, "pink"),
+    (daisy, pi / 3, 1.46, 0.35, 0.26, 0.73, "blue"),
+    (daisy, 2 * pi / 3, 1.18, -0.15, 0.24, 0.76, "peach"),
+    (daisy, pi, 1.40, 0.48, 0.27, 0.72, "lavender"),
+    (daisy, 4 * pi / 3, 1.25, -0.40, 0.23, 0.75, "blue"),
+    (daisy, 5 * pi / 3, 1.37, 0.16, 0.26, 0.77, "pink"),
+    (daisy, pi / 6, 0.91, -0.62, 0.20, 0.73, "lavender"),
+    (daisy, pi / 2, 1.25, -0.23, 0.21, 0.76, "peach"),
+    (daisy, 5 * pi / 6, 1.02, -0.54, 0.19, 0.75, "pink"),
+    (daisy, 7 * pi / 6, 1.29, 0.09, 0.22, 0.77, "blue"),
+    (daisy, 3 * pi / 2, 0.94, -0.70, 0.20, 0.78, "peach"),
+    (daisy, 11 * pi / 6, 1.31, 0.02, 0.22, 0.74, "lavender"),
 ]
 
 
@@ -153,26 +156,6 @@ def bloom_points(bloom, pitch=0):
     )
 
 
-def filler_points(progress, turn):
-    for index, (x, y, z) in enumerate(FILLERS):
-        start = 0.40 + (index % 4) * 0.05
-        stem = ease(progress, start, start + 0.24)
-        if not stem:
-            continue
-        height = (y - STEM_BASE) * stem
-        for step in range(80):
-            t = step / 79
-            curve = stem_curve(t)
-            yield stem * x * curve, STEM_BASE + height * t, stem * z * curve, 0.23, "green"
-        opening = ease(progress, start + 0.17, start + 0.34)
-        if opening:
-            c, s = cos(turn + index), sin(turn + index)
-            size = 0.16 * opening
-            color = ("peach", "blue", "lavender", "pink")[index % 4]
-            for dx, dy, dz, light in bloom_points(daisy):
-                yield x * stem + (dx * c - dz * s) * size, STEM_BASE + height + dy * size, z * stem + (dx * s + dz * c) * size, light * 0.82, color
-
-
 def bouquet(progress=1, bloom_turn=0):
     seed_light = ease(progress, 0.07, 0.17) * (1 - ease(progress, 0.25, 0.39))
     if seed_light:
@@ -184,7 +167,7 @@ def bouquet(progress=1, bloom_turn=0):
         if not stem:
             continue
         height = (y - STEM_BASE) * stem
-        for point in foliage(x * stem, height, z * stem, stem):
+        for point in foliage(x * stem, height, z * stem, stem * min(1, size / 0.72)):
             yield (*point, "green")
         opening = ease(progress, opens_at, opens_at + 0.25)
         if opening:
@@ -200,7 +183,6 @@ def bouquet(progress=1, bloom_turn=0):
                     light,
                     color,
                 )
-    yield from filler_points(progress, bloom_turn)
 
 
 def project(points, angle):
@@ -211,8 +193,8 @@ def project(points, angle):
         horizontal = x * c - z * s
         forward = x * s + z * c
         scale = 1 / (1 - 0.09 * forward)
-        col = round(COLUMNS / 2 + horizontal * 24 * scale)
-        row = round(BASE_ROW - (y - STEM_BASE + 0.10 * forward) * 14.5 * scale)
+        col = round(COLUMNS / 2 + horizontal * 27 * scale)
+        row = round(BASE_ROW - (y - STEM_BASE + 0.10 * forward) * 16.2 * scale)
         if 0 <= col < COLUMNS and 0 <= row < ROWS:
             index = row * COLUMNS + col
             if forward > depth[index]:
