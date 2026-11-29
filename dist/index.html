@@ -41,7 +41,7 @@
     }
     #message > span { grid-area: 1 / 1; }
     #message.is-typing #message-text { color: transparent; }
-    textarea, button, #share-url {
+    textarea, button, input, #preview-note {
       box-sizing: border-box;
       font: inherit;
       color: inherit;
@@ -51,6 +51,11 @@
       padding: 6px 9px;
     }
     textarea, #share-url { width: 100%; margin-bottom: 8px; }
+    .note-names { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 8px; }
+    .note-names label { display: flex; align-items: center; gap: 6px; }
+    .note-names input { width: min(180px, 60vw); }
+    #gift-to, #gift-from { margin: 0 0 8px; overflow-wrap: anywhere; }
+    #preview-note { display: inline-block; text-decoration: none; }
     textarea { resize: vertical; }
     #note-count { margin: 0 0 8px; font-size: 12px; }
     button { cursor: pointer; }
@@ -82,8 +87,14 @@
   <main>
     <canvas width="1036" height="1008" role="img" aria-label="A seed sprouts into a rotating bouquet of colorful daisies and tulips"></canvas>
     <section class="note" aria-label="Bouquet note">
+      <p id="gift-to" hidden></p>
       <p id="message"><span id="message-text">A little bouquet to brighten your day.</span><span id="typed-text" aria-hidden="true"></span></p>
+      <p id="gift-from" hidden></p>
       <form id="note-editor" hidden>
+        <div class="note-names">
+          <label>To <input id="recipient-name" type="text" maxlength="60"></label>
+          <label>From <input id="sender-name" type="text" maxlength="60"></label>
+        </div>
         <textarea aria-label="Your message" aria-describedby="note-count" rows="4" maxlength="500" required></textarea>
         <p id="note-count"></p>
         <button type="submit">Save note</button>
@@ -91,6 +102,7 @@
       </form>
       <div id="note-actions" hidden>
         <button id="edit-note" type="button">Edit note</button>
+        <a id="preview-note">Preview recipient view</a>
         <button id="share-note" type="button">Copy share link</button>
       </div>
       <input id="share-url" aria-label="Share link" type="text" readonly hidden>
@@ -110,11 +122,43 @@
     const editButton = document.querySelector("#edit-note");
     const shareField = document.querySelector("#share-url");
     const shareStatus = document.querySelector("#share-status");
-    const noteParams = new URLSearchParams(location.hash.slice(1));
-    const sharedNote = noteParams.get("note");
-    const savedNote = sharedNote ?? noteParams.get("draft");
-    if (savedNote?.trim()) message.textContent = savedNote.trim().slice(0, draft.maxLength);
-    actions.hidden = sharedNote !== null;
+    const recipientName = document.querySelector("#recipient-name");
+    const senderName = document.querySelector("#sender-name");
+    const giftTo = document.querySelector("#gift-to");
+    const giftFrom = document.querySelector("#gift-from");
+    const preview = document.querySelector("#preview-note");
+    const defaultNote = message.textContent;
+    let gift;
+
+    function giftUrl(mode) {
+      const url = new URL(location.href);
+      const params = new URLSearchParams({ [mode]: gift.note });
+      if (gift.to) params.set("to", gift.to);
+      if (gift.from) params.set("from", gift.from);
+      url.hash = params.toString();
+      return url;
+    }
+
+    function renderGift() {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const sharedNote = params.get("note");
+      gift = {
+        note: (sharedNote ?? params.get("draft"))?.trim().slice(0, draft.maxLength) || defaultNote,
+        to: params.get("to")?.trim().slice(0, recipientName.maxLength) || "",
+        from: params.get("from")?.trim().slice(0, senderName.maxLength) || ""
+      };
+      message.textContent = gift.note;
+      giftTo.textContent = gift.to ? "To: " + gift.to : "";
+      giftFrom.textContent = gift.from ? "From: " + gift.from : "";
+      giftTo.hidden = !gift.to;
+      giftFrom.hidden = !gift.from;
+      editor.hidden = true;
+      actions.hidden = sharedNote !== null;
+      shareField.hidden = true;
+      shareStatus.textContent = "";
+      preview.href = giftUrl("note").href;
+      typeNote();
+    }
 
     function finishTyping() {
       cancelAnimationFrame(typingFrame);
@@ -145,7 +189,8 @@
     }
 
     noteMotion.addEventListener("change", finishTyping);
-    typeNote();
+    window.addEventListener("hashchange", renderGift);
+    renderGift();
 
     function updateNoteCount() {
       noteCount.textContent = draft.value.length + " / " + draft.maxLength + " characters";
@@ -160,6 +205,9 @@
     editButton.addEventListener("click", () => {
       finishTyping();
       draft.value = message.textContent;
+      recipientName.value = gift.to;
+      senderName.value = gift.from;
+      draft.setCustomValidity("");
       updateNoteCount();
       shareField.hidden = true;
       shareStatus.textContent = "";
@@ -181,21 +229,22 @@
         draft.reportValidity();
         return;
       }
-      message.textContent = note;
-      const url = new URL(location.href);
-      url.hash = new URLSearchParams({ draft: note }).toString();
-      history.replaceState(null, "", url);
-      closeEditor();
-      typeNote();
+      gift = {
+        note,
+        to: recipientName.value.trim().slice(0, recipientName.maxLength),
+        from: senderName.value.trim().slice(0, senderName.maxLength)
+      };
+      history.replaceState(null, "", giftUrl("draft"));
+      renderGift();
+      editButton.focus();
     });
 
     document.querySelector("#share-note").addEventListener("click", async () => {
-      const url = new URL(location.href);
+      const url = giftUrl("note");
       if (!/^https?:$/.test(url.protocol) || ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) {
         shareStatus.textContent = "Open the bouquet at a public web address to share it.";
         return;
       }
-      url.hash = new URLSearchParams({ note: message.textContent }).toString();
       try {
         await navigator.clipboard.writeText(url.href);
         shareField.hidden = true;
