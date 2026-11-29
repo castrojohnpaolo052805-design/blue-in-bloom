@@ -7,18 +7,54 @@
   <style>
     body {
       margin: 0;
-      height: 100dvh;
+      min-height: 100dvh;
       display: grid;
       place-items: end center;
-      overflow: hidden;
       background: radial-gradient(ellipse at center, #101827, #080a10 72%);
+      color: #e3f0ff;
+      font: 14px system-ui, sans-serif;
+    }
+    main {
+      box-sizing: border-box;
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      padding: 0 12px 16px;
     }
     canvas {
       position: relative;
       display: block;
-      width: min(100vw, 126.5dvh);
+      width: min(calc(100vw - 24px), calc(max(160px, 100dvh - 110px) * 1036 / 1008));
       height: auto;
     }
+    .note {
+      width: min(888px, 100%);
+      text-align: center;
+    }
+    #message {
+      margin: 0 0 8px;
+      display: grid;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    #message > span { grid-area: 1 / 1; }
+    #message.is-typing #message-text { color: transparent; }
+    textarea, button, #share-url {
+      box-sizing: border-box;
+      font: inherit;
+      color: inherit;
+      background: #141e30;
+      border: 1px solid #506789;
+      border-radius: 8px;
+      padding: 6px 9px;
+    }
+    textarea, #share-url { width: 100%; margin-bottom: 8px; }
+    textarea { resize: vertical; }
+    #note-count { margin: 0 0 8px; font-size: 12px; }
+    button { cursor: pointer; }
+    #share-status { margin: 6px 0 0; font-size: 12px; }
     .shimmer { position: fixed; inset: 0; pointer-events: none; }
     .shimmer span {
       position: absolute;
@@ -43,7 +79,136 @@
 </head>
 <body>
   <div class="shimmer" aria-hidden="true"></div>
-  <canvas width="888" height="702" role="img" aria-label="A seed sprouts into a rotating bouquet of colorful daisies and tulips"></canvas>
+  <main>
+    <canvas width="1036" height="1008" role="img" aria-label="A seed sprouts into a rotating bouquet of colorful daisies and tulips"></canvas>
+    <section class="note" aria-label="Bouquet note">
+      <p id="message"><span id="message-text">A little bouquet to brighten your day.</span><span id="typed-text" aria-hidden="true"></span></p>
+      <form id="note-editor" hidden>
+        <textarea aria-label="Your message" aria-describedby="note-count" rows="4" maxlength="500" required></textarea>
+        <p id="note-count"></p>
+        <button type="submit">Save note</button>
+        <button id="cancel-edit" type="button">Cancel</button>
+      </form>
+      <div id="note-actions" hidden>
+        <button id="edit-note" type="button">Edit note</button>
+        <button id="share-note" type="button">Copy share link</button>
+      </div>
+      <input id="share-url" aria-label="Share link" type="text" readonly hidden>
+      <p id="share-status" role="status"></p>
+    </section>
+  </main>
+  <script>
+    const message = document.querySelector("#message-text");
+    const messageDisplay = document.querySelector("#message");
+    const typedText = document.querySelector("#typed-text");
+    const noteMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    let typingFrame;
+    const editor = document.querySelector("#note-editor");
+    const draft = editor.querySelector("textarea");
+    const noteCount = document.querySelector("#note-count");
+    const actions = document.querySelector("#note-actions");
+    const editButton = document.querySelector("#edit-note");
+    const shareField = document.querySelector("#share-url");
+    const shareStatus = document.querySelector("#share-status");
+    const noteParams = new URLSearchParams(location.hash.slice(1));
+    const sharedNote = noteParams.get("note");
+    const savedNote = sharedNote ?? noteParams.get("draft");
+    if (savedNote?.trim()) message.textContent = savedNote.trim().slice(0, draft.maxLength);
+    actions.hidden = sharedNote !== null;
+
+    function finishTyping() {
+      cancelAnimationFrame(typingFrame);
+      messageDisplay.classList.remove("is-typing");
+      typedText.textContent = "";
+    }
+
+    function typeNote() {
+      finishTyping();
+      if (noteMotion.matches) return;
+      const note = message.textContent;
+      const characters = Intl.Segmenter
+        ? Array.from(new Intl.Segmenter().segment(note), part => part.segment)
+        : Array.from(note);
+      const duration = Math.min(characters.length * 42, 4000);
+      messageDisplay.classList.add("is-typing");
+      const started = performance.now();
+      function showCharacters(time) {
+        const visible = Math.floor(Math.max(0, time - started) / duration * characters.length);
+        if (visible >= characters.length) {
+          finishTyping();
+          return;
+        }
+        typedText.textContent = characters.slice(0, visible).join("");
+        typingFrame = requestAnimationFrame(showCharacters);
+      }
+      typingFrame = requestAnimationFrame(showCharacters);
+    }
+
+    noteMotion.addEventListener("change", finishTyping);
+    typeNote();
+
+    function updateNoteCount() {
+      noteCount.textContent = draft.value.length + " / " + draft.maxLength + " characters";
+    }
+
+    function closeEditor() {
+      editor.hidden = true;
+      actions.hidden = false;
+      editButton.focus();
+    }
+
+    editButton.addEventListener("click", () => {
+      finishTyping();
+      draft.value = message.textContent;
+      updateNoteCount();
+      shareField.hidden = true;
+      shareStatus.textContent = "";
+      actions.hidden = true;
+      editor.hidden = false;
+      draft.focus();
+    });
+
+    document.querySelector("#cancel-edit").addEventListener("click", closeEditor);
+    draft.addEventListener("input", () => {
+      draft.setCustomValidity("");
+      updateNoteCount();
+    });
+    editor.addEventListener("submit", event => {
+      event.preventDefault();
+      const note = draft.value.slice(0, draft.maxLength).trim();
+      if (!note) {
+        draft.setCustomValidity("Enter a short message.");
+        draft.reportValidity();
+        return;
+      }
+      message.textContent = note;
+      const url = new URL(location.href);
+      url.hash = new URLSearchParams({ draft: note }).toString();
+      history.replaceState(null, "", url);
+      closeEditor();
+      typeNote();
+    });
+
+    document.querySelector("#share-note").addEventListener("click", async () => {
+      const url = new URL(location.href);
+      if (!/^https?:$/.test(url.protocol) || ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) {
+        shareStatus.textContent = "Open the bouquet at a public web address to share it.";
+        return;
+      }
+      url.hash = new URLSearchParams({ note: message.textContent }).toString();
+      try {
+        await navigator.clipboard.writeText(url.href);
+        shareField.hidden = true;
+        shareStatus.textContent = "Link copied.";
+      } catch {
+        shareField.value = url.href;
+        shareField.hidden = false;
+        shareField.focus();
+        shareField.select();
+        shareStatus.textContent = "Copy the selected link to share your bouquet.";
+      }
+    });
+  </script>
   <script src="frames.js"></script>
   <script>
     const shimmer = document.querySelector(".shimmer");
@@ -93,7 +258,7 @@
           const glyph = line[col];
           if (glyph === " ") continue;
           context.fillStyle = palette[glyph];
-          context.fillText(displayGlyph[glyph] || glyph, col * 6, row * 9 + 8);
+          context.fillText(displayGlyph[glyph] || glyph, col * 7, row * 9 + 8);
         }
       });
     }
